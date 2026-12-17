@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#153e75">
+    <meta name="description" content="Archivio locale delle circolari scolastiche e agenda degli impegni.">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; worker-src 'self' blob:; connect-src 'self' blob: ws://localhost:*; object-src 'none'; base-uri 'self'; form-action 'self'">
+    <title>School Calendar · Belluzzi da Vinci</title>
+    <link rel="manifest" href="./manifest.webmanifest">
+    <link rel="icon" href="./icons/icon-192.png">
+    <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="./" aria-label="School Calendar, pagina iniziale">
+        <span class="brand-icon" aria-hidden="true">SC</span>
+        <span><strong>School Calendar</strong><small>Istituto Belluzzi da Vinci · docenti</small></span>
+      </a>
+      <button class="button button-outline" id="install" type="button" hidden>Installa app</button>
+    </header>
+
+    <nav class="tabs" aria-label="Sezioni">
+      <button type="button" data-tab="carica" class="active" aria-current="page">Carica</button>
+      <button type="button" data-tab="archivio">Archivio</button>
+      <button type="button" data-tab="impegni">Impegni</button>
+      <button type="button" data-tab="impostazioni">Impostazioni</button>
+    </nav>
+
+    <main>
+      <section id="carica" class="panel">
+        <div class="intro">
+          <p class="eyebrow">TUTTO RESTA SU QUESTO DISPOSITIVO</p>
+          <h1>Le circolari, finalmente in agenda.</h1>
+          <p>Carica PDF, Word, immagini o testo. Il riconoscimento avviene qui, senza AI e senza inviare i file a un server.</p>
+        </div>
+        <label id="drop" class="drop-zone" for="file">
+          <span class="drop-icon" aria-hidden="true">↑</span>
+          <strong>Trascina qui le circolari</strong>
+          <span>oppure scegli i file dal dispositivo</span>
+          <small>PDF, DOCX, TXT, PNG, JPG · scansioni e immagini lette con OCR locale</small>
+          <input type="file" id="file" multiple accept=".pdf,.docx,.txt,.png,.jpg,.jpeg,.webp,application/pdf,image/png,image/jpeg,image/webp">
+        </label>
+        <p id="stato" class="status" role="status" aria-live="polite"></p>
+        <ul id="esiti" class="results" aria-live="polite"></ul>
+      </section>
+
+      <section id="archivio" class="panel" hidden>
+        <div class="section-heading">
+          <p class="eyebrow">LE TUE CIRCOLARI</p>
+          <h1>Archivio</h1>
+        </div>
+        <div class="toolbar">
+          <label class="sr-only" for="q">Cerca nel testo delle circolari</label>
+          <input id="q" type="search" placeholder="Cerca nel testo delle circolari">
+          <label class="sr-only" for="fe">Filtra per esito</label>
+          <select id="fe">
+            <option value="">Tutti gli esiti</option>
+            <option>Mi riguarda</option>
+            <option>Forse</option>
+            <option>Non mi riguarda</option>
+          </select>
+        </div>
+        <ul id="elenco" class="results"></ul>
+      </section>
+
+      <section id="impegni" class="panel" hidden>
+        <div class="section-heading">
+          <p class="eyebrow">DATE E APPUNTAMENTI</p>
+          <h1>Impegni</h1>
+        </div>
+        <p class="section-copy">Gli eventi sono ordinati per data. Quelli con informazioni incomplete sono evidenziati per un controllo manuale.</p>
+        <div class="toolbar">
+          <button class="button button-primary" id="exp-ics" type="button">Esporta calendario .ics</button>
+        </div>
+        <ul id="agenda" class="results"></ul>
+      </section>
+
+      <section id="impostazioni" class="panel" hidden>
+        <div class="section-heading">
+          <p class="eyebrow">PERSONALIZZA LA TUA ESPERIENZA</p>
+          <h1>Impostazioni</h1>
+        </div>
+        <form id="filtro-form" class="card settings-form">
+          <h2>Il mio filtro</h2>
+          <p class="section-copy">Separa le voci con una virgola. Puoi cambiare il filtro in qualsiasi momento: l’archivio verrà riclassificato senza rileggere i documenti.</p>
+          <label for="f-classi">Classi (es. 3A, 4B)</label>
+          <input id="f-classi" autocomplete="off">
+          <label for="f-materie">Materie o dipartimenti</label>
+          <input id="f-materie" autocomplete="off">
+          <label for="f-parole_positive">Parole che ti interessano</label>
+          <input id="f-parole_positive" autocomplete="off">
+          <label for="f-parole_negative">Parole che indicano “non per me”</label>
+          <input id="f-parole_negative" autocomplete="off">
+          <div class="form-actions">
+            <button class="button button-primary" type="submit">Salva e riclassifica</button>
+            <span id="msg" class="status" role="status" aria-live="polite"></span>
+          </div>
+        </form>
+
+        <section class="card backup-card">
+          <h2>Copia di sicurezza</h2>
+          <p class="section-copy">Il backup ZIP contiene circolari, originali e filtro. Conservalo in un luogo privato: può contenere dati scolastici personali.</p>
+          <div class="form-actions">
+            <button class="button button-outline" id="exp-zip" type="button">Esporta archivio (.zip)</button>
+            <label class="button button-outline file-button" for="imp-zip">Importa archivio (.zip)</label>
+            <input id="imp-zip" type="file" accept=".zip,application/zip" hidden>
+          </div>
+          <p id="memoria" class="status"></p>
+          <button class="button button-danger" id="cancella" type="button">Cancella archivio da questo dispositivo</button>
+        </section>
+      </section>
+    </main>
+    <footer><span>School Calendar</span><span>Locale · privato · senza AI</span></footer>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
