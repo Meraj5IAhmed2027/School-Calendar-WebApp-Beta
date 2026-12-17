@@ -16,7 +16,7 @@ async function listFiles(directory) {
 }
 
 const precache = (await listFiles(output))
-  .filter(path => !path.endsWith(`${sep}sw.js`))
+  .filter(path => !path.endsWith(`${sep}sw.js`) && !path.includes(`${sep}.vite${sep}`))
   .map(path => `./${relative(output, path).split(sep).join('/')}`);
 const buildId = createHash('sha256').update(precache.join('\n')).digest('hex').slice(0, 12);
 const worker = `const CACHE = 'schoolcal-build-${buildId}';
