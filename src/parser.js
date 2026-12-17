@@ -34,7 +34,8 @@ async function estraiPdf(file, onProgress) {
     import('pdfjs-dist/build/pdf.worker.min.mjs?url'),
   ]);
   GlobalWorkerOptions.workerSrc = workerUrl;
-  const pdf = await getDocument({ data: await file.arrayBuffer(), isEvalSupported: false }).promise;
+  const caricamentoPdf = getDocument({ data: await file.arrayBuffer(), isEvalSupported: false });
+  const pdf = await caricamentoPdf.promise;
   const parti = [];
   let workerOcr;
   try {
@@ -62,7 +63,7 @@ async function estraiPdf(file, onProgress) {
     return parti.join('\n');
   } finally {
     if (workerOcr) await workerOcr.terminate();
-    await pdf.destroy();
+    await caricamentoPdf.destroy();
   }
 }
 
