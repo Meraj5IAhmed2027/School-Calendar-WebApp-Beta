@@ -8,7 +8,8 @@ import { db, salvaDocumento } from './store.js';
 const $ = selettore => document.querySelector(selettore);
 const CAMPI_FILTRO = ['classi', 'materie', 'parole_positive', 'parole_negative'];
 let filtro = structuredClone(FILTRO_BASE);
-let schedaAttiva = 'carica';
+let meseCalendario = new Date();
+let dataSelezionata = '';
 
 function escapeHtml(valore) {
   return String(valore ?? '').replace(/[&<>"']/g, carattere => ({
@@ -49,7 +50,7 @@ async function salvaFiltro(evento) {
     await db.circolari.update(circolare.id, riclassificata);
   }
   $('#msg').textContent = 'Filtro salvato: archivio riclassificato.';
-  if (schedaAttiva === 'archivio') await mostraArchivio();
+  await Promise.all([mostraArchivio(), mostraImpegni()]);
 }
 
 async function elabora(files) {
@@ -77,6 +78,7 @@ async function elabora(files) {
   $('#esiti').innerHTML = righe.join('');
   $('#stato').textContent = 'Elaborazione completata.';
   if (navigator.storage?.persist) await navigator.storage.persist();
+  await Promise.all([mostraArchivio(), mostraImpegni()]);
 }
 
 async function mostraArchivio() {
@@ -117,16 +119,69 @@ async function eventiUtili() {
     .map(evento => ({ ...evento, circolare: circolari[evento.circolare_id] }));
 }
 
+function dataLocaleISO(data) {
+  const anno = data.getFullYear();
+  const mese = String(data.getMonth() + 1).padStart(2, '0');
+  const giorno = String(data.getDate()).padStart(2, '0');
+  return `${anno}-${mese}-${giorno}`;
+}
+
+function formattaData(data) {
+  const [anno, mese, giorno] = data.split('-').map(Number);
+  return new Intl.DateTimeFormat('it-IT', { day: 'numeric', month: 'long', year: 'numeric' })
+    .format(new Date(anno, mese - 1, giorno));
+}
+
 async function mostraImpegni() {
   const eventi = await eventiUtili();
-  $('#agenda').innerHTML = eventi.map(evento => {
-    const data = evento.data.split('-').reverse().join('/');
+  const anno = meseCalendario.getFullYear();
+  const mese = meseCalendario.getMonth();
+  const chiaveMese = `${anno}-${String(mese + 1).padStart(2, '0')}-`;
+  $('#mese-titolo').textContent = new Intl.DateTimeFormat('it-IT', { month: 'long', year: 'numeric' })
+    .format(meseCalendario);
+  const eventiDelMese = eventi.filter(evento => evento.data.startsWith(chiaveMese));
+  if (!dataSelezionata || !dataSelezionata.startsWith(chiaveMese)) {
+    dataSelezionata = eventiDelMese[0]?.data ?? dataLocaleISO(new Date(anno, mese, 1));
+  }
+
+  const eventiPerData = new Map();
+  for (const evento of eventi) {
+    if (!eventiPerData.has(evento.data)) eventiPerData.set(evento.data, []);
+    eventiPerData.get(evento.data).push(evento);
+  }
+
+  const offsetInizio = (new Date(anno, mese, 1).getDay() + 6) % 7;
+  const numeroGiorni = new Date(anno, mese + 1, 0).getDate();
+  const numeroCelle = Math.ceil((offsetInizio + numeroGiorni) / 7) * 7;
+  $('#calendario').innerHTML = Array.from({ length: numeroCelle }, (_, indice) => {
+    const data = new Date(anno, mese, indice - offsetInizio + 1);
+    const dataISO = dataLocaleISO(data);
+    const eventiGiorno = eventiPerData.get(dataISO) ?? [];
+    const classi = [
+      'calendar-day',
+      data.getMonth() !== mese ? 'outside-month' : '',
+      dataSelezionata === dataISO ? 'selected' : '',
+      dataISO === dataLocaleISO(new Date()) ? 'today' : '',
+    ].filter(Boolean).join(' ');
+    return `<button class="${classi}" type="button" data-date="${dataISO}" aria-pressed="${dataSelezionata === dataISO}" aria-label="${escapeHtml(formattaData(dataISO))}, ${eventiGiorno.length} impegni">
+      <span class="calendar-date">${data.getDate()}</span>
+      ${eventiGiorno.slice(0, 2).map(evento => `<span class="calendar-event" title="${escapeHtml(evento.titolo)}">${escapeHtml(evento.titolo)}</span>`).join('')}
+      ${eventiGiorno.length > 2 ? `<span class="calendar-more">+${eventiGiorno.length - 2} altri</span>` : ''}
+      ${eventiGiorno.length ? '<span class="calendar-dot" aria-hidden="true"></span>' : ''}
+    </button>`;
+  }).join('');
+
+  const eventiDelGiorno = eventiPerData.get(dataSelezionata) ?? [];
+  $('#giorno-titolo').textContent = `Impegni del ${formattaData(dataSelezionata)}`;
+  $('#agenda').innerHTML = eventiDelGiorno.map(evento => {
     const orario = evento.ora_inizio ? ` · ${evento.ora_inizio}${evento.ora_fine ? `–${evento.ora_fine}` : ''}` : '';
     return `<li>
-      <div class="result-title"><strong>${escapeHtml(data + orario)} · ${escapeHtml(evento.titolo)}</strong>${evento.da_verificare ? '<span class="badge review">Da verificare</span>' : ''}</div>
-      <div class="result-meta">Circ. ${escapeHtml(evento.circolare.numero || '?')} · ${escapeHtml(evento.circolare.nome_file)}</div>
+      <div class="result-title"><strong>${escapeHtml(evento.titolo + orario)}</strong>${badge(esitoDi(evento.circolare))}</div>
+      <div class="result-meta">${escapeHtml(evento.tipo)} · Circ. ${escapeHtml(evento.circolare.numero || '?')} · ${escapeHtml(evento.circolare.nome_file)}</div>
+      ${evento.da_verificare ? '<span class="badge review">Da verificare</span>' : ''}
+      <div class="result-actions"><button class="button button-outline" data-act="apri" data-id="${escapeHtml(evento.circolare.id)}">Apri circolare originale</button></div>
     </li>`;
-  }).join('') || '<li><span class="result-meta">Nessun impegno da mostrare.</span></li>';
+  }).join('') || '<li><span class="result-meta">Nessun impegno per questo giorno.</span></li>';
 }
 
 function scarica(blob, nome) {
@@ -201,26 +256,9 @@ async function statoMemoria() {
 }
 
 async function aggiorna() {
-  for (const sezione of ['carica', 'archivio', 'impegni', 'impostazioni']) {
-    $(`#${sezione}`).hidden = sezione !== schedaAttiva;
-  }
-  document.querySelectorAll('.tabs button').forEach(pulsante => {
-    const attivo = pulsante.dataset.tab === schedaAttiva;
-    pulsante.classList.toggle('active', attivo);
-    if (attivo) pulsante.setAttribute('aria-current', 'page');
-    else pulsante.removeAttribute('aria-current');
-  });
-  if (schedaAttiva === 'archivio') await mostraArchivio();
-  if (schedaAttiva === 'impegni') await mostraImpegni();
-  if (schedaAttiva === 'impostazioni') await statoMemoria();
+  await Promise.all([mostraArchivio(), mostraImpegni(), statoMemoria()]);
 }
 
-document.querySelectorAll('.tabs button').forEach(pulsante => {
-  pulsante.addEventListener('click', async () => {
-    schedaAttiva = pulsante.dataset.tab;
-    await aggiorna();
-  });
-});
 $('#filtro-form').addEventListener('submit', evento => void salvaFiltro(evento).catch(errore => { $('#msg').textContent = `Errore: ${errore.message}`; }));
 $('#file').addEventListener('change', evento => {
   void elabora([...evento.target.files]).catch(errore => mostraErrore(`Errore di elaborazione: ${errore.message}`));
@@ -239,6 +277,37 @@ zonaCaricamento.addEventListener('drop', evento => {
 });
 $('#q').addEventListener('input', () => void mostraArchivio());
 $('#fe').addEventListener('change', () => void mostraArchivio());
+$('#calendario').addEventListener('click', evento => {
+  const giorno = evento.target.closest('[data-date]');
+  if (!giorno) return;
+  dataSelezionata = giorno.dataset.date;
+  void mostraImpegni();
+});
+$('#mese-prec').addEventListener('click', () => {
+  meseCalendario = new Date(meseCalendario.getFullYear(), meseCalendario.getMonth() - 1, 1);
+  dataSelezionata = '';
+  void mostraImpegni();
+});
+$('#mese-succ').addEventListener('click', () => {
+  meseCalendario = new Date(meseCalendario.getFullYear(), meseCalendario.getMonth() + 1, 1);
+  dataSelezionata = '';
+  void mostraImpegni();
+});
+$('#mese-oggi').addEventListener('click', () => {
+  meseCalendario = new Date();
+  dataSelezionata = dataLocaleISO(meseCalendario);
+  void mostraImpegni();
+});
+
+function aggiornaConnessione() {
+  const offline = !navigator.onLine;
+  const indicatore = $('#connection-status');
+  indicatore.textContent = offline ? 'Offline · dati sul dispositivo' : 'Online · dati in locale';
+  indicatore.classList.toggle('offline', offline);
+}
+window.addEventListener('online', aggiornaConnessione);
+window.addEventListener('offline', aggiornaConnessione);
+aggiornaConnessione();
 
 document.body.addEventListener('click', async evento => {
   const pulsante = evento.target.closest('[data-act]');
@@ -259,7 +328,7 @@ document.body.addEventListener('click', async evento => {
     } else {
       const esito = pulsante.dataset.act === 'si' ? 'Mi riguarda' : 'Non mi riguarda';
       await db.circolari.update(circolare.id, { esito_manuale: esito });
-      await mostraArchivio();
+      await Promise.all([mostraArchivio(), mostraImpegni()]);
     }
   } catch (errore) {
     $('#stato').textContent = `Errore: ${errore.message}`;

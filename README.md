@@ -6,11 +6,11 @@ Web app installabile (PWA) per archiviare circolari e ricavare un’agenda, senz
 
 - Importa PDF, DOCX, TXT, PNG, JPG e WEBP; per scansioni PDF e immagini usa Tesseract OCR in italiano, eseguito localmente.
 - Estrae numeri, oggetti, destinatari, classi, date e orari con regole ed espressioni regolari verificabili.
-- Classifica le circolari con un filtro personale a punteggi; mostra i motivi e consente la correzione manuale.
+- Classifica automaticamente le circolari con il filtro personale a punteggi; mostra i motivi e consente la correzione manuale.
 - Ricerca nell’archivio, salva originali in IndexedDB ed evita duplicati con SHA-256.
-- Elenca gli impegni, evidenzia i dati da verificare ed esporta un calendario `.ics`.
+- Mostra gli impegni pertinenti in un calendario mensile interattivo, evidenzia i dati da verificare ed esporta un calendario `.ics`.
 - Esporta/importa una copia `.zip`; memorizza localmente il filtro, le circolari e gli originali.
-- È installabile come PWA e rende disponibili offline anche le librerie, il motore OCR e il modello italiano.
+- È installabile come PWA e, dopo il primo caricamento online, rende disponibili offline anche le librerie, il motore OCR e il modello italiano; l’indicatore in testata mostra lo stato della connessione.
 
 ## Avvio in locale
 

@@ -17,22 +17,18 @@
         <span class="brand-icon" aria-hidden="true">SC</span>
         <span><strong>School Calendar</strong><small>Istituto Belluzzi da Vinci · docenti</small></span>
       </a>
-      <button class="button button-outline" id="install" type="button" hidden>Installa app</button>
+      <div class="header-actions">
+        <span id="connection-status" class="connection-status" role="status" aria-live="polite"></span>
+        <button class="button button-outline" id="install" type="button" hidden>Installa app</button>
+      </div>
     </header>
-
-    <nav class="tabs" aria-label="Sezioni">
-      <button type="button" data-tab="carica" class="active" aria-current="page">Carica</button>
-      <button type="button" data-tab="archivio">Archivio</button>
-      <button type="button" data-tab="impegni">Impegni</button>
-      <button type="button" data-tab="impostazioni">Impostazioni</button>
-    </nav>
 
     <main>
       <section id="carica" class="panel">
         <div class="intro">
           <p class="eyebrow">TUTTO RESTA SU QUESTO DISPOSITIVO</p>
           <h1>Le circolari, finalmente in agenda.</h1>
-          <p>Carica PDF, Word, immagini o testo. Il riconoscimento avviene qui, senza AI e senza inviare i file a un server.</p>
+          <p>Dopo il primo caricamento online, puoi caricare PDF, Word, immagini o testo anche senza connessione: ogni circolare viene letta e filtrata automaticamente secondo i tuoi interessi, direttamente sul dispositivo e senza AI.</p>
         </div>
         <label id="drop" class="drop-zone" for="file">
           <span class="drop-icon" aria-hidden="true">↑</span>
@@ -45,7 +41,7 @@
         <ul id="esiti" class="results" aria-live="polite"></ul>
       </section>
 
-      <section id="archivio" class="panel" hidden>
+      <section id="archivio" class="panel">
         <div class="section-heading">
           <p class="eyebrow">LE TUE CIRCOLARI</p>
           <h1>Archivio</h1>
@@ -64,19 +60,32 @@
         <ul id="elenco" class="results"></ul>
       </section>
 
-      <section id="impegni" class="panel" hidden>
+      <section id="impegni" class="panel">
         <div class="section-heading">
           <p class="eyebrow">DATE E APPUNTAMENTI</p>
           <h1>Impegni</h1>
         </div>
-        <p class="section-copy">Gli eventi sono ordinati per data. Quelli con informazioni incomplete sono evidenziati per un controllo manuale.</p>
+        <p class="section-copy">Qui trovi gli eventi estratti automaticamente dalle circolari che ti riguardano o che vuoi verificare. Seleziona un giorno per vedere i dettagli.</p>
         <div class="toolbar">
+          <button class="button button-outline" id="mese-prec" type="button" aria-label="Mese precedente">‹</button>
+          <strong id="mese-titolo" class="month-title" aria-live="polite"></strong>
+          <button class="button button-outline" id="mese-succ" type="button" aria-label="Mese successivo">›</button>
+          <button class="button button-outline" id="mese-oggi" type="button">Oggi</button>
           <button class="button button-primary" id="exp-ics" type="button">Esporta calendario .ics</button>
         </div>
-        <ul id="agenda" class="results"></ul>
+        <div class="calendar" aria-label="Calendario mensile">
+          <div class="calendar-weekdays" aria-hidden="true">
+            <span>Lun</span><span>Mar</span><span>Mer</span><span>Gio</span><span>Ven</span><span>Sab</span><span>Dom</span>
+          </div>
+          <div id="calendario" class="calendar-grid" role="group" aria-label="Giorni del mese"></div>
+        </div>
+        <section class="calendar-detail" aria-labelledby="giorno-titolo">
+          <h2 id="giorno-titolo">Impegni del giorno</h2>
+          <ul id="agenda" class="results"></ul>
+        </section>
       </section>
 
-      <section id="impostazioni" class="panel" hidden>
+      <section id="impostazioni" class="panel">
         <div class="section-heading">
           <p class="eyebrow">PERSONALIZZA LA TUA ESPERIENZA</p>
           <h1>Impostazioni</h1>

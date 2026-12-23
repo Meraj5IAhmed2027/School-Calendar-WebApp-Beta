@@ -11,6 +11,8 @@
   --green: #15734d;
   --red: #a13b36;
   --shadow: 0 12px 32px rgb(23 36 58 / 6%);
+  --highlight: #fff2bf;
+  --highlight-ink: #705600;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -26,6 +28,8 @@
     --green: #67d2a2;
     --red: #ff958d;
     --shadow: 0 12px 32px rgb(0 0 0 / 16%);
+    --highlight: #52451d;
+    --highlight-ink: #f6dc7b;
   }
 }
 
@@ -34,7 +38,9 @@
 body {
   margin: 0;
   min-height: 100vh;
-  background: var(--paper);
+  background:
+    radial-gradient(ellipse at 12% 0%, color-mix(in srgb, var(--blue) 8%, transparent), transparent 36rem),
+    var(--paper);
   color: var(--ink);
   font: 16px/1.55 "Segoe UI", system-ui, sans-serif;
 }
@@ -43,8 +49,11 @@ button, select, input { color: inherit; }
 button { cursor: pointer; }
 :focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
 
-.site-header, main, .tabs, footer { width: min(100% - 40px, 920px); margin-inline: auto; }
+.site-header, main, footer { width: min(100% - 40px, 920px); margin-inline: auto; }
 .site-header { display: flex; align-items: center; justify-content: space-between; padding: 24px 0 20px; }
+.header-actions { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
+.connection-status { padding: 5px 10px; border: 1px solid color-mix(in srgb, var(--green) 25%, var(--line)); border-radius: 99px; background: color-mix(in srgb, var(--green) 8%, var(--card)); color: var(--green); font-size: 11px; font-weight: 700; }
+.connection-status.offline { border-color: color-mix(in srgb, var(--highlight-ink) 25%, var(--line)); background: var(--highlight); color: var(--highlight-ink); }
 .brand { display: flex; align-items: center; gap: 12px; color: inherit; text-decoration: none; }
 .brand-icon {
   display: grid; width: 44px; height: 44px; place-items: center; border-radius: 13px;
@@ -53,11 +62,10 @@ button { cursor: pointer; }
 .brand strong { display: block; font: 800 17px "Segoe UI", sans-serif; letter-spacing: -.04em; }
 .brand small { display: block; color: var(--muted); font-size: 12px; }
 
-.tabs { display: flex; gap: 4px; padding: 0 0 8px; border-bottom: 1px solid var(--line); overflow-x: auto; }
-.tabs button { flex: 0 0 auto; border: 0; border-radius: 8px; background: transparent; padding: 9px 14px; color: var(--muted); }
-.tabs button.active { background: var(--card); box-shadow: var(--shadow); color: var(--ink); font-weight: 700; }
 main { min-height: calc(100vh - 180px); padding: 34px 0 64px; }
-.panel { animation: enter .2s ease-out; }
+.panel { padding: 30px 0; border-bottom: 1px solid var(--line); animation: enter .2s ease-out; scroll-margin-top: 20px; }
+.panel:first-child { padding-top: 0; }
+.panel:last-child { border-bottom: 0; }
 @keyframes enter { from { opacity: .6; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 .intro { max-width: 650px; margin: 5px 0 28px; }
 .eyebrow { margin: 0 0 7px; color: var(--blue); font-size: 11px; font-weight: 800; letter-spacing: .12em; }
@@ -71,9 +79,9 @@ h2 { margin: 0 0 4px; font-size: 21px; }
 
 .drop-zone {
   display: grid; justify-items: center; gap: 5px; padding: 34px 20px; border: 1.5px dashed #9aacc2;
-  border-radius: 15px; background: var(--card); text-align: center; cursor: pointer; transition: .15s ease;
+  border-radius: 15px; background: var(--card); text-align: center; cursor: pointer; box-shadow: var(--shadow); transition: border-color .2s ease, background .2s ease, transform .2s ease, box-shadow .2s ease;
 }
-.drop-zone.over, .drop-zone:hover { border-color: var(--blue); background: color-mix(in srgb, var(--blue) 7%, var(--card)); }
+.drop-zone.over, .drop-zone:hover { border-color: var(--blue); background: color-mix(in srgb, var(--blue) 7%, var(--card)); box-shadow: 0 16px 36px color-mix(in srgb, var(--blue) 12%, transparent); transform: translateY(-2px); }
 .drop-zone > strong { font: 700 18px "Segoe UI", sans-serif; }
 .drop-zone > span:not(.drop-icon) { color: var(--muted); }
 .drop-zone small { margin-top: 7px; color: var(--muted); font-size: 12px; }
@@ -86,7 +94,8 @@ input, select { min-height: 43px; padding: 9px 12px; border: 1px solid var(--lin
 select { max-width: 100%; }
 
 .results { display: grid; gap: 10px; list-style: none; margin: 18px 0 0; padding: 0; }
-.results > li { padding: 15px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); box-shadow: 0 4px 14px rgb(23 36 58 / 3%); }
+.results > li { padding: 15px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); box-shadow: 0 4px 14px rgb(23 36 58 / 3%); transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease; animation: enter .22s ease-out both; }
+.results > li:hover { border-color: color-mix(in srgb, var(--blue) 35%, var(--line)); box-shadow: var(--shadow); transform: translateY(-1px); }
 .result-title { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .result-title strong { font: 700 16px "Segoe UI", sans-serif; }
 .result-meta, .reasons { color: var(--muted); font-size: 13px; }
@@ -94,17 +103,18 @@ select { max-width: 100%; }
 .result-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 11px; }
 .badge { flex: 0 0 auto; padding: 3px 8px; border-radius: 99px; background: var(--paper); font-size: 11px; font-weight: 800; white-space: nowrap; }
 .badge.yes { background: color-mix(in srgb, var(--green) 14%, var(--card)); color: var(--green); }
-.badge.maybe { background: #fff2bf; color: #705600; }
+.badge.maybe { background: var(--highlight); color: var(--highlight-ink); }
 .badge.no { color: var(--muted); }
-.badge.review { background: #fff2bf; color: #705600; }
+.badge.review { display: inline-block; margin-top: 8px; background: var(--highlight); color: var(--highlight-ink); }
 .button {
   display: inline-flex; min-height: 39px; align-items: center; justify-content: center; gap: 7px;
   padding: 8px 13px; border: 1px solid transparent; border-radius: 8px; font-weight: 700; text-decoration: none;
 }
-.button-primary { background: var(--blue); color: #fff; }
+.button-primary { background: var(--blue); color: #fff; box-shadow: 0 4px 12px color-mix(in srgb, var(--blue) 18%, transparent); }
 .button-primary:hover { background: var(--blue-dark); }
 .button-outline { border-color: var(--line); background: var(--card); }
-.button-outline:hover { border-color: var(--blue); }
+.button-outline:hover { border-color: var(--blue); transform: translateY(-1px); }
+.button { transition: border-color .18s ease, background .18s ease, transform .18s ease, box-shadow .18s ease; }
 .button-danger { margin-top: 15px; border-color: color-mix(in srgb, var(--red) 40%, var(--line)); background: transparent; color: var(--red); }
 
 .card { margin: 18px 0; padding: 20px; border: 1px solid var(--line); border-radius: 13px; background: var(--card); box-shadow: var(--shadow); }
@@ -116,17 +126,50 @@ select { max-width: 100%; }
 .form-actions .status { margin: 0; }
 .file-button { cursor: pointer; }
 .backup-card .section-copy { margin: 6px 0 12px; }
+.month-title { min-width: 145px; text-align: center; text-transform: capitalize; }
+.calendar { overflow: hidden; border: 1px solid var(--line); border-radius: 14px; background: var(--card); box-shadow: var(--shadow); }
+.calendar-weekdays, .calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.calendar-weekdays { border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--blue) 5%, var(--card)); }
+.calendar-weekdays span { padding: 10px 5px; color: var(--muted); font-size: 11px; font-weight: 800; text-align: center; text-transform: uppercase; }
+.calendar-grid { gap: 1px; background: var(--line); }
+.calendar-day { position: relative; display: flex; min-width: 0; min-height: 110px; flex-direction: column; align-items: stretch; gap: 4px; padding: 8px; border: 0; background: var(--card); color: var(--ink); text-align: left; transition: background .16s ease, box-shadow .16s ease; }
+.calendar-day:hover { z-index: 1; background: color-mix(in srgb, var(--blue) 7%, var(--card)); }
+.calendar-day.selected { z-index: 1; box-shadow: inset 0 0 0 2px var(--blue); background: color-mix(in srgb, var(--blue) 8%, var(--card)); }
+.calendar-day.today .calendar-date { display: grid; width: 25px; height: 25px; place-items: center; border-radius: 50%; background: var(--blue); color: #fff; }
+.calendar-day.outside-month { color: var(--muted); opacity: .65; }
+.calendar-date { width: fit-content; font-size: 12px; font-weight: 800; }
+.calendar-event { overflow: hidden; padding: 2px 5px; border-radius: 4px; background: color-mix(in srgb, var(--green) 12%, var(--card)); color: var(--green); font-size: 10px; line-height: 1.4; text-overflow: ellipsis; white-space: nowrap; }
+.calendar-more { color: var(--muted); font-size: 10px; }
+.calendar-dot { display: none; }
+.calendar-detail { margin-top: 25px; }
+.calendar-detail h2 { text-transform: capitalize; }
 footer { display: flex; justify-content: space-between; padding: 18px 0 max(22px, env(safe-area-inset-bottom)); border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; clip-path: inset(50%); }
 
 @media (max-width: 560px) {
-  .site-header, main, .tabs, footer { width: min(100% - 28px, 920px); }
+  .site-header, main, footer { width: min(100% - 28px, 920px); }
   .site-header { padding-top: 17px; }
+  .header-actions { flex-direction: column-reverse; align-items: flex-end; gap: 5px; }
+  .connection-status { padding: 3px 7px; font-size: 10px; }
   .brand-icon { width: 39px; height: 39px; }
-  .tabs { gap: 0; }
-  .tabs button { padding: 9px 10px; font-size: 14px; }
   main { padding-top: 25px; }
   .drop-zone { padding-inline: 12px; }
   .result-title { flex-direction: column-reverse; gap: 6px; }
   footer { gap: 10px; flex-wrap: wrap; }
+  .calendar-day { min-height: 76px; padding: 5px; }
+  .calendar-event { font-size: 9px; }
+  .calendar-weekdays span { padding: 8px 2px; font-size: 9px; }
+  .toolbar:has(#mese-prec) { gap: 6px; }
+  .month-title { min-width: 115px; font-size: 14px; }
+  #exp-ics { flex: 1 1 100%; }
+}
+
+@media (max-width: 380px) {
+  .calendar-day { min-height: 54px; align-items: center; }
+  .calendar-event, .calendar-more { display: none; }
+  .calendar-dot { display: block; width: 5px; height: 5px; align-self: center; border-radius: 50%; background: var(--green); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
