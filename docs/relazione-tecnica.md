@@ -8,7 +8,7 @@
 
 Le circolari e le comunicazioni scolastiche arrivano in formati diversi e gli impegni sono difficili da ritrovare. School Calendar consente al docente di caricare localmente i documenti, consultarne un archivio ricercabile e ottenere un’agenda esportabile.
 
-Gli obiettivi sono: automatizzare l’estrazione delle informazioni ricorrenti; rendere spiegabile la classificazione “Mi riguarda / Forse / Non mi riguarda”; funzionare su computer e smartphone; essere installabile e utilizzabile offline; non usare servizi AI né trasferire i documenti a un server.
+Gli obiettivi sono: automatizzare l’estrazione delle informazioni ricorrenti; rendere spiegabile la classificazione “Mi riguarda / Non mi riguarda / Da verificare”; funzionare su computer e smartphone; essere installabile e utilizzabile offline; non usare servizi AI né trasferire i documenti a un server.
 
 ## 2. Perimetro e requisiti
 
@@ -28,7 +28,7 @@ Il caricamento da Argo/Gmail non è automatizzato: i documenti vanno prima scari
 
 L’applicazione è un sito statico compilato con Vite. Non esiste un server applicativo: la pubblicazione serve i file statici, mentre l’elaborazione e il database funzionano sul dispositivo dell’utente.
 
-1. **Interfaccia (`index.html`, `src/main.js`, `src/style.css`):** schermate Carica, Archivio, Impegni e Impostazioni; ricerca, correzioni manuali, esportazioni e gestione installazione.
+1. **Interfaccia (`index.html`, `src/main.js`, `src/style.css`):** pagina unica con profilo di filtraggio, caricamento, archivio e calendario; ricerca, correzioni opzionali, esportazioni e gestione installazione.
 2. **Lettura e parsing (`src/parser.js`):** instrada il file alla libreria appropriata, esegue OCR solo quando serve e poi cerca campi usando espressioni regolari.
 3. **Classificazione (`src/filtro.js`):** applica i pesi alle classi, ai destinatari, alle materie e alle parole configurate dall’utente.
 4. **Persistenza (`src/store.js`):** Dexie usa IndexedDB per circolari, originali, eventi e filtro; SHA-256 identifica i duplicati.
@@ -40,7 +40,7 @@ L’applicazione è un sito statico compilato con Vite. Non esiste un server app
 1. Il browser calcola l’impronta SHA-256. Se la circolare è già presente, non la duplica.
 2. PDF.js estrae il testo pagina per pagina. Se una pagina non contiene testo, viene disegnata su un canvas e letta con Tesseract.js. PNG/JPG/WEBP passano direttamente all’OCR. DOCX e TXT usano estrattori locali.
 3. Il testo viene normalizzato e analizzato con regole deterministiche. Si cercano numero, oggetto, destinatari, classi, date, tipologia d’impegno e orario.
-4. La classificazione somma i punteggi configurati. Un punteggio da 3 indica “Mi riguarda”, da 1 “Forse”; altrimenti “Non mi riguarda”. L’app conserva i motivi che hanno prodotto il risultato.
+4. La classificazione usa classi, destinatari, materie e parole impostate nel profilo. Le preferenze si salvano automaticamente mentre si scrive e riclassificano l’archivio. Destinatari docenti e corrispondenze chiare vengono classificati subito; quando il profilo non contiene interessi utili il risultato è “Da verificare”. Un PDF senza testo sufficiente è sempre segnalato per il controllo. L’app conserva i motivi che hanno prodotto il risultato.
 5. La circolare, il blob originale e gli eventi vengono salvati in un’unica transazione IndexedDB. Il filtro si può aggiornare successivamente senza ripetere l’OCR.
 6. Gli eventi di circolari non escluse possono essere esportati in `.ics`. L’utente verifica sull’originale gli eventi incompleti o dubbi.
 
@@ -48,16 +48,16 @@ L’applicazione è un sito statico compilato con Vite. Non esiste un server app
 
 | Segnale | Punti |
 |---|---:|
-| Una classe personale è citata | +3 |
-| Destinatari: docenti | +2 |
-| Materia personale individuata | +2 |
-| Parola chiave positiva | +2 |
-| Collegio docenti | +2 |
-| Sono citate solo altre classi | −2 |
-| Destinatari diversi dai docenti | −3 |
-| Parola chiave negativa | −2 |
+| Una classe personale è citata | +5 |
+| Destinatari: docenti | +3 |
+| Materia personale individuata | +4 |
+| Parola chiave positiva | +3 |
+| Collegio docenti | +3 |
+| Sono citate solo altre classi | −5 |
+| Destinatari diversi dai docenti | −4 |
+| Parola chiave negativa | −5 |
 
-I pesi sono visibili in `src/filtro.js`; classi, materie e parole vengono configurate nell’interfaccia. La correzione manuale dell’esito prevale sul risultato automatico.
+I pesi sono visibili in `src/filtro.js`; classi, materie e parole vengono configurate direttamente vicino al caricamento. Quando si aggiorna il profilo, l’archivio viene riclassificato e le correzioni manuali precedenti vengono rimosse. Eventuali correzioni restano opzionali per i singoli documenti.
 
 ## 6. Dati e sicurezza
 
@@ -73,14 +73,14 @@ Il workflow GitHub Actions esegue test, build e deploy su GitHub Pages. `vercel.
 
 ## 8. Verifica e limiti
 
-I test automatici verificano riconoscimento delle date italiane e dei formati numerici, esclusione delle date impossibili, estrazione di una circolare campione, classificazione per punteggio e escaping del calendario iCalendar.
+I test automatici verificano riconoscimento delle date italiane e dei formati numerici, esclusione delle date impossibili e false classi, estrazione dei destinatari, classificazione automatica per profili differenti, confronto senza distinzione di accenti e trattamento di scansioni illeggibili, oltre all’escaping del calendario iCalendar.
 
-Il riconoscimento non è infallibile: OCR, formattazioni inconsuete, testi ambigui e date senza anno possono produrre errori. La funzione facilita la consultazione ma non sostituisce la circolare ufficiale. L’agenda è un elenco cronologico e non una griglia mensile. Non esiste sincronizzazione tra dispositivi né collegamento automatico ad Argo/Gmail.
+Il riconoscimento non è infallibile: OCR, formattazioni inconsuete, testi ambigui e date senza anno possono produrre errori. La funzione facilita la consultazione ma non sostituisce la circolare ufficiale. Non esiste sincronizzazione tra dispositivi né collegamento automatico ad Argo/Gmail.
 
 ## 9. Avvio e dimostrazione
 
 1. Avviare `npm ci`, `npm test` e `npm run dev`.
-2. Impostare almeno una classe personale nella sezione Impostazioni.
+2. Impostare le classi, le materie e gli interessi direttamente sopra l’area di caricamento.
 3. Caricare un DOCX/TXT di prova e un PDF o PNG leggibile; verificare l’esito e il motivo della classificazione.
 4. Consultare Archivio, correggere eventualmente l’esito e controllare l’evento in Impegni.
 5. Esportare `.ics` e backup ZIP; dopo aver verificato il backup, provare l’app offline.

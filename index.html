@@ -26,10 +26,46 @@
     <main>
       <section id="carica" class="panel">
         <div class="intro">
-          <p class="eyebrow">TUTTO RESTA SU QUESTO DISPOSITIVO</p>
-          <h1>Le circolari, finalmente in agenda.</h1>
-          <p>Dopo il primo caricamento online, puoi caricare PDF, Word, immagini o testo anche senza connessione: ogni circolare viene letta e filtrata automaticamente secondo i tuoi interessi, direttamente sul dispositivo e senza AI.</p>
+          <p class="eyebrow">IL TUO ASSISTENTE PER LE CIRCOLARI</p>
+          <h1>Tu carichi. School Calendar organizza.</h1>
+          <p>Imposta i tuoi interessi una volta: ogni documento viene letto, classificato e aggiunto all’agenda automaticamente, anche offline. I file restano su questo dispositivo.</p>
         </div>
+        <form id="filtro-form" class="card settings-form profile-card">
+          <div class="profile-heading">
+            <div>
+              <p class="eyebrow">CONFIGURAZIONE RAPIDA · UNA VOLTA SOLA</p>
+              <h2>Che cosa ti interessa?</h2>
+            </div>
+            <span class="profile-status"><span class="status-dot"></span>Filtro automatico</span>
+          </div>
+          <p class="section-copy">Le preferenze si salvano da sole mentre scrivi e si applicano a tutti i PDF già caricati e a quelli nuovi. Con il tuo profilo impostato, anche i documenti senza corrispondenze vengono classificati automaticamente; solo le scansioni senza testo leggibile richiedono un controllo.</p>
+          <div class="quick-filters" aria-label="Aggiungi un interesse rapido">
+            <span>Interessi rapidi:</span>
+            <button class="quick-filter" type="button" data-term="collegio docenti">Collegio</button>
+            <button class="quick-filter" type="button" data-term="consiglio di classe">Consigli</button>
+            <button class="quick-filter" type="button" data-term="scrutini">Scrutini</button>
+            <button class="quick-filter" type="button" data-term="uscita didattica">Uscite</button>
+          </div>
+          <div class="filter-grid">
+            <label for="f-classi">Le mie classi <span>es. 3A, 4B</span>
+              <input id="f-classi" autocomplete="off" placeholder="Aggiungi le classi separate da virgole">
+            </label>
+            <label for="f-materie">Materie o dipartimenti
+              <input id="f-materie" autocomplete="off" placeholder="es. matematica, informatica">
+            </label>
+            <label for="f-parole_positive">Altri argomenti che mi interessano
+              <input id="f-parole_positive" autocomplete="off" placeholder="es. formazione, laboratorio">
+            </label>
+            <label for="f-parole_negative">Argomenti da escludere
+              <input id="f-parole_negative" autocomplete="off" placeholder="es. personale ATA, segreteria">
+            </label>
+          </div>
+          <div class="profile-footer">
+            <span id="msg" class="status" role="status" aria-live="polite">Le preferenze sono salvate su questo dispositivo.</span>
+            <button class="button button-outline" type="submit">Applica ora</button>
+          </div>
+          <p id="riepilogo-filtro" class="filter-summary" aria-live="polite"></p>
+        </form>
         <label id="drop" class="drop-zone" for="file">
           <span class="drop-icon" aria-hidden="true">↑</span>
           <strong>Trascina qui le circolari</strong>
@@ -53,7 +89,7 @@
           <select id="fe">
             <option value="">Tutti gli esiti</option>
             <option>Mi riguarda</option>
-            <option>Forse</option>
+            <option>Da verificare</option>
             <option>Non mi riguarda</option>
           </select>
         </div>
@@ -87,26 +123,9 @@
 
       <section id="impostazioni" class="panel">
         <div class="section-heading">
-          <p class="eyebrow">PERSONALIZZA LA TUA ESPERIENZA</p>
-          <h1>Impostazioni</h1>
+          <p class="eyebrow">I TUOI DATI RESTANO PRIVATI</p>
+          <h1>Backup e spazio</h1>
         </div>
-        <form id="filtro-form" class="card settings-form">
-          <h2>Il mio filtro</h2>
-          <p class="section-copy">Separa le voci con una virgola. Puoi cambiare il filtro in qualsiasi momento: l’archivio verrà riclassificato senza rileggere i documenti.</p>
-          <label for="f-classi">Classi (es. 3A, 4B)</label>
-          <input id="f-classi" autocomplete="off">
-          <label for="f-materie">Materie o dipartimenti</label>
-          <input id="f-materie" autocomplete="off">
-          <label for="f-parole_positive">Parole che ti interessano</label>
-          <input id="f-parole_positive" autocomplete="off">
-          <label for="f-parole_negative">Parole che indicano “non per me”</label>
-          <input id="f-parole_negative" autocomplete="off">
-          <div class="form-actions">
-            <button class="button button-primary" type="submit">Salva e riclassifica</button>
-            <span id="msg" class="status" role="status" aria-live="polite"></span>
-          </div>
-        </form>
-
         <section class="card backup-card">
           <h2>Copia di sicurezza</h2>
           <p class="section-copy">Il backup ZIP contiene circolari, originali e filtro. Conservalo in un luogo privato: può contenere dati scolastici personali.</p>

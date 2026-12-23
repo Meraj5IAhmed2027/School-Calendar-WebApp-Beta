@@ -7,9 +7,34 @@ import { db, salvaDocumento } from './store.js';
 
 const $ = selettore => document.querySelector(selettore);
 const CAMPI_FILTRO = ['classi', 'materie', 'parole_positive', 'parole_negative'];
+const PESI_PRECEDENTI = {
+  classe: 3,
+  docenti: 2,
+  materia: 2,
+  positiva: 2,
+  collegio: 2,
+  altre_classi: -2,
+  non_docenti: -3,
+  negativa: -2,
+};
 let filtro = structuredClone(FILTRO_BASE);
 let meseCalendario = new Date();
 let dataSelezionata = '';
+let timerSalvataggioFiltro;
+let codaSalvataggioFiltro = Promise.resolve();
+
+function combinaFiltro(valori = {}) {
+  const pesiSalvati = { ...valori.pesi };
+  for (const [regola, valorePrecedente] of Object.entries(PESI_PRECEDENTI)) {
+    if (pesiSalvati[regola] === valorePrecedente) pesiSalvati[regola] = FILTRO_BASE.pesi[regola];
+  }
+  return {
+    ...structuredClone(FILTRO_BASE),
+    ...valori,
+    pesi: { ...FILTRO_BASE.pesi, ...pesiSalvati },
+    soglie: { ...FILTRO_BASE.soglie, ...valori.soglie },
+  };
+}
 
 function escapeHtml(valore) {
   return String(valore ?? '').replace(/[&<>"']/g, carattere => ({
@@ -18,11 +43,12 @@ function escapeHtml(valore) {
 }
 
 function esitoDi(circolare) {
-  return circolare.esito_manuale || circolare.esito || 'Forse';
+  const esito = circolare.esito_manuale || circolare.esito || 'Da verificare';
+  return esito === 'Forse' ? 'Da verificare' : esito;
 }
 
 function badge(esito) {
-  const classe = esito === 'Mi riguarda' ? 'yes' : esito === 'Forse' ? 'maybe' : 'no';
+  const classe = esito === 'Mi riguarda' ? 'yes' : esito === 'Da verificare' || esito === 'Forse' ? 'maybe' : 'no';
   return `<span class="badge ${classe}">${escapeHtml(esito)}</span>`;
 }
 
@@ -32,25 +58,67 @@ function mostraErrore(messaggio) {
 
 async function caricaFiltro() {
   const record = await db.filtro.get('corrente');
-  if (record?.valori) filtro = { ...structuredClone(FILTRO_BASE), ...record.valori };
+  if (record?.valori) filtro = combinaFiltro(record.valori);
   for (const campo of CAMPI_FILTRO) {
     $(`#f-${campo}`).value = (filtro[campo] ?? []).join(', ');
   }
+  $('#msg').textContent = 'Le preferenze sono salvate su questo dispositivo.';
+}
+
+function leggiFiltro() {
+  return combinaFiltro({
+    ...filtro,
+    ...Object.fromEntries(CAMPI_FILTRO.map(campo => [
+      campo,
+      $(`#f-${campo}`).value.split(',').map(voce => voce.trim()).filter(Boolean),
+    ])),
+  });
+}
+
+async function salvaFiltroCorrente() {
+  const prossimoFiltro = leggiFiltro();
+  await db.transaction('rw', db.filtro, db.circolari, db.eventi, async () => {
+    await db.filtro.put({ chiave: 'corrente', valori: prossimoFiltro });
+    for (const circolare of await db.circolari.toArray()) {
+      const eventi = await db.eventi.where('circolare_id').equals(circolare.id).toArray();
+      const aggiornata = { ...circolare, ...classifica({ ...circolare, eventi }, prossimoFiltro) };
+      delete aggiornata.esito_manuale;
+      await db.circolari.put(aggiornata);
+    }
+  });
+  filtro = prossimoFiltro;
+  $('#msg').textContent = 'Filtro salvato e archivio aggiornato automaticamente.';
+  await Promise.all([mostraArchivio(), mostraImpegni()]);
+}
+
+function accodaSalvataggioFiltro() {
+  const salvataggio = codaSalvataggioFiltro.then(salvaFiltroCorrente);
+  codaSalvataggioFiltro = salvataggio.catch(() => {});
+  return salvataggio;
+}
+
+function programmaSalvataggioFiltro() {
+  clearTimeout(timerSalvataggioFiltro);
+  $('#msg').textContent = 'Salvataggio automatico…';
+  timerSalvataggioFiltro = setTimeout(() => {
+    void accodaSalvataggioFiltro().catch(errore => {
+      $('#msg').textContent = `Errore nel salvataggio del filtro: ${errore.message}`;
+    });
+  }, 500);
 }
 
 async function salvaFiltro(evento) {
   evento.preventDefault();
+  clearTimeout(timerSalvataggioFiltro);
+  await accodaSalvataggioFiltro();
+}
+
+async function sincronizzaProfiloDopoImportazione() {
+  const record = await db.filtro.get('corrente');
+  if (record?.valori) filtro = combinaFiltro(record.valori);
   for (const campo of CAMPI_FILTRO) {
-    filtro[campo] = $(`#f-${campo}`).value.split(',').map(voce => voce.trim()).filter(Boolean);
+    $(`#f-${campo}`).value = (filtro[campo] ?? []).join(', ');
   }
-  await db.filtro.put({ chiave: 'corrente', valori: filtro });
-  for (const circolare of await db.circolari.toArray()) {
-    const eventi = await db.eventi.where('circolare_id').equals(circolare.id).toArray();
-    const riclassificata = classifica({ ...circolare, eventi }, filtro);
-    await db.circolari.update(circolare.id, riclassificata);
-  }
-  $('#msg').textContent = 'Filtro salvato: archivio riclassificato.';
-  await Promise.all([mostraArchivio(), mostraImpegni()]);
 }
 
 async function elabora(files) {
@@ -69,7 +137,7 @@ async function elabora(files) {
         righe.push(`<li><strong>${escapeHtml(file.name)}</strong><p class="result-meta">Già presente nell’archivio; duplicato ignorato.</p></li>`);
       } else {
         const messaggio = risultato.senzaTesto ? ' · testo insufficiente: verifica il documento' : '';
-        righe.push(`<li><div class="result-title"><strong>${escapeHtml(file.name)}</strong>${badge(risultato.esito)}</div><p class="reasons">${escapeHtml(risultato.motivi.join('; ') || 'Nessun segnale trovato')}${messaggio}</p></li>`);
+        righe.push(`<li><div class="result-title"><strong>${escapeHtml(file.name)}</strong>${badge(risultato.esito)}</div><p class="reasons">${escapeHtml(risultato.motivi.join('; ') || 'Nessun segnale trovato')}${messaggio}</p><span class="result-meta">Classificata automaticamente con il tuo filtro personale.</span></li>`);
       }
     } catch (errore) {
       righe.push(`<li><strong>${escapeHtml(file.name)}</strong><p class="result-meta">Errore: ${escapeHtml(errore.message)}</p></li>`);
@@ -82,7 +150,22 @@ async function elabora(files) {
 }
 
 async function mostraArchivio() {
-  let lista = await db.circolari.orderBy('data_pubblicazione').reverse().toArray();
+  const archivioCompleto = (await db.circolari.toArray()).sort((primo, secondo) =>
+    (secondo.data_pubblicazione || '').localeCompare(primo.data_pubblicazione || '')
+    || (secondo.caricata_il || 0) - (primo.caricata_il || 0),
+  );
+  let lista = archivioCompleto;
+  const conteggi = archivioCompleto.reduce((totale, circolare) => {
+    const esito = esitoDi(circolare);
+    totale[esito] = (totale[esito] ?? 0) + 1;
+    return totale;
+  }, {});
+  const interessiAttivi = ['classi', 'materie', 'parole_positive']
+    .reduce((totale, campo) => totale + (filtro[campo]?.length ?? 0), 0);
+  const esclusioniAttive = filtro.parole_negative?.length ?? 0;
+  $('#riepilogo-filtro').textContent = archivioCompleto.length
+    ? `Profilo: ${interessiAttivi} interessi · ${esclusioniAttive} esclusioni · ${conteggi['Mi riguarda'] ?? 0} pertinenti · ${conteggi['Da verificare'] ?? 0} da verificare · ${conteggi['Non mi riguarda'] ?? 0} escluse`
+    : `Profilo: ${interessiAttivi} interessi · ${esclusioniAttive} esclusioni. I nuovi PDF verranno analizzati automaticamente.`;
   const query = $('#q').value.trim();
   const esitoSelezionato = $('#fe').value;
   if (query && lista.length) {
@@ -235,11 +318,11 @@ async function importaBackup(file) {
     const eventiValidi = dati.eventi.filter(evento => idValidi.has(evento.circolare_id) && evento.id && evento.data);
     await db.eventi.bulkPut(eventiValidi);
     if (dati.filtro && typeof dati.filtro === 'object') {
-      filtro = { ...structuredClone(FILTRO_BASE), ...dati.filtro };
+      filtro = combinaFiltro(dati.filtro);
       await db.filtro.put({ chiave: 'corrente', valori: filtro });
     }
   });
-  await caricaFiltro();
+  await sincronizzaProfiloDopoImportazione();
   $('#msg').textContent = 'Archivio importato.';
   await aggiorna();
 }
@@ -259,9 +342,24 @@ async function aggiorna() {
   await Promise.all([mostraArchivio(), mostraImpegni(), statoMemoria()]);
 }
 
+$('#filtro-form').addEventListener('input', programmaSalvataggioFiltro);
 $('#filtro-form').addEventListener('submit', evento => void salvaFiltro(evento).catch(errore => { $('#msg').textContent = `Errore: ${errore.message}`; }));
+document.querySelectorAll('[data-term]').forEach(pulsante => {
+  pulsante.addEventListener('click', () => {
+    const input = $('#f-parole_positive');
+    const parole = input.value.split(',').map(voce => voce.trim()).filter(Boolean);
+    if (parole.some(parola => parola.toLocaleLowerCase('it') === pulsante.dataset.term.toLocaleLowerCase('it'))) return;
+    input.value = [...parole, pulsante.dataset.term].join(', ');
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+});
 $('#file').addEventListener('change', evento => {
-  void elabora([...evento.target.files]).catch(errore => mostraErrore(`Errore di elaborazione: ${errore.message}`));
+  const files = [...evento.target.files];
+  void (async () => {
+    clearTimeout(timerSalvataggioFiltro);
+    if ($('#msg').textContent === 'Salvataggio automatico…') await accodaSalvataggioFiltro();
+    await elabora(files);
+  })().catch(errore => mostraErrore(`Errore di elaborazione: ${errore.message}`));
   evento.target.value = '';
 });
 const zonaCaricamento = $('#drop');
@@ -273,7 +371,12 @@ zonaCaricamento.addEventListener('dragleave', () => zonaCaricamento.classList.re
 zonaCaricamento.addEventListener('drop', evento => {
   evento.preventDefault();
   zonaCaricamento.classList.remove('over');
-  void elabora([...evento.dataTransfer.files]).catch(errore => mostraErrore(`Errore di elaborazione: ${errore.message}`));
+  const files = [...evento.dataTransfer.files];
+  void (async () => {
+    clearTimeout(timerSalvataggioFiltro);
+    if ($('#msg').textContent === 'Salvataggio automatico…') await accodaSalvataggioFiltro();
+    await elabora(files);
+  })().catch(errore => mostraErrore(`Errore di elaborazione: ${errore.message}`));
 });
 $('#q').addEventListener('input', () => void mostraArchivio());
 $('#fe').addEventListener('change', () => void mostraArchivio());

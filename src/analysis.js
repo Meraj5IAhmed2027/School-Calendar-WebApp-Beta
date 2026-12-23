@@ -45,10 +45,10 @@ export function analizza(testoGrezzo, riferimento = new Date()) {
   const pubblicazione = dateTrovate.find(data => data.esplicita);
   const dateEventi = dateTrovate.filter(data => !(data === pubblicazione && data.indice < 400 && dateTrovate.length > 1));
   const destinatari = [];
-  if (/\b(?:ai|a tutti i|al)\s+(?:docenti|personale docente)|tutti i docenti|personale docente/i.test(testo)) destinatari.push('docenti');
-  if (/personale ata|collaboratori scolastici|personale amministrativo/i.test(testo)) destinatari.push('ata');
-  if (/student[ei]|alunn[ei]|famiglie|genitori/i.test(testo)) destinatari.push('studenti');
-  const classi = [...new Set([...testo.matchAll(/\b([1-5])\s?[\^ª°]?\s?([a-z])\b/gi)].map(match => `${match[1]}${match[2].toUpperCase()}`))];
+  if (/\b(?:ai|alle|a tutti i|a tutte le)\s+docenti\b|\btutti i docenti\b|\bpersonale docente\b|\bdocenti interessati\b|\bdocenti in servizio\b/i.test(testo)) destinatari.push('docenti');
+  if (/\bpersonale ata\b|\bcollaboratori scolastici\b|\bpersonale amministrativo\b|\bpersonale di segreteria\b/i.test(testo)) destinatari.push('ata');
+  if (/\bstudent[ei]\b|\balunn[ei]\b|\bfamiglie\b|\bgenitori\b/i.test(testo)) destinatari.push('studenti');
+  const classi = [...new Set([...testo.matchAll(/\b([1-5])\s*[\^ª°]?\s*([a-z])(?![\p{L}\p{N}])/giu)].map(match => `${match[1]}${match[2].toUpperCase()}`))];
 
   const eventi = [];
   const visti = new Set();

@@ -21,7 +21,8 @@ export async function salvaDocumento(file, filtro, onProgress) {
 
   const testo = await estraiTesto(file, onProgress);
   const { eventi, ...campi } = analizza(testo);
-  const esito = classifica({ ...campi, eventi }, filtro);
+  const senzaTesto = testo.trim().length < 40;
+  const esito = classifica({ ...campi, eventi, senzaTesto }, filtro);
   const id = crypto.randomUUID();
   const circolare = {
     id,
@@ -31,7 +32,7 @@ export async function salvaDocumento(file, filtro, onProgress) {
     ...campi,
     ...esito,
     caricata_il: Date.now(),
-    senzaTesto: testo.trim().length < 40,
+    senzaTesto,
   };
 
   await db.transaction('rw', db.circolari, db.file, db.eventi, async () => {
